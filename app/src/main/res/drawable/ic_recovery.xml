@@ -10,6 +10,7 @@
         android:strokeColor="#0533FF"
         android:strokeWidth="3"
         android:strokeLineCap="round" />
+    <group android:scaleX="1.08" android:scaleY="1.08" android:pivotX="24" android:pivotY="25">
     <!-- solid arc -->
     <path
         android:pathData="M33.0,15.28 A14,14 0 1,1 14.1,35.9"
@@ -24,10 +25,11 @@
         android:strokeWidth="1.2"
         android:strokeLineJoin="round" />
     <!-- dotted trail -->
-    <path android:fillColor="#0533FF" android:pathData="M10.31,27.61 a1.3,1.3 0 1,0 0.01,0 z" />
-    <path android:fillColor="#0533FF" android:pathData="M10.13,22.75 a1.3,1.3 0 1,0 0.01,0 z" />
-    <path android:fillColor="#0533FF" android:pathData="M11.64,18.13 a1.3,1.3 0 1,0 0.01,0 z" />
-    <path android:fillColor="#0533FF" android:pathData="M14.63,14.30 a1.3,1.3 0 1,0 0.01,0 z" />
+    <path android:fillColor="#0533FF" android:pathData="M10.31,27.61 a1.5,1.5 0 1,0 0.01,0 z" />
+    <path android:fillColor="#0533FF" android:pathData="M10.13,22.75 a1.5,1.5 0 1,0 0.01,0 z" />
+    <path android:fillColor="#0533FF" android:pathData="M11.64,18.13 a1.5,1.5 0 1,0 0.01,0 z" />
+    <path android:fillColor="#0533FF" android:pathData="M14.63,14.30 a1.5,1.5 0 1,0 0.01,0 z" />
+    </group>
     <!-- serif R -->
     <path
         android:pathData="M21.8,23.4 L21.8,31.2 M21.8,23.4 L24.4,23.4 A2,2 0 0,1 24.4,27.4 L21.8,27.4 M24.2,27.4 L27,31.2 M20.5,31.2 L23.1,31.2 M25.9,31.2 L28.3,31.2"
