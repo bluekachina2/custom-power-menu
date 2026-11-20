@@ -3,4 +3,6 @@
     <string name="xposed_description">Vertical Power off / Restart / Recovery power menu for Motorola SystemUI</string>
     <string name="recovery_mode">Recovery mode</string>
     <string name="recovery_failed">Reboot to recovery failed (see LSPosed log)</string>
+    <string name="screenshot_saved">Screenshot saved to Pictures/Screenshots</string>
+    <string name="screenshot_failed">Screenshot failed (grant root to System UI)</string>
 </resources>

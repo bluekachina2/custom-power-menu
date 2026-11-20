@@ -6,6 +6,7 @@ import android.content.Context;
 import android.content.res.Resources;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
+import android.media.MediaScannerConnection;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
@@ -23,7 +24,10 @@ import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.lang.reflect.Proxy;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Date;
+import java.util.Locale;
 
 import de.robv.android.xposed.IXposedHookLoadPackage;
 import de.robv.android.xposed.XC_MethodHook;
@@ -116,6 +120,12 @@ public class MainHook implements IXposedHookLoadPackage {
         if (!(HIDE_RECOVERY_WHEN_LOCKED && isSecurelyLocked(ctx))) {
             items.add(newRecoveryAction(actionCls, ctx));
         }
+        try {
+            Class<?> shotCls = XposedHelpers.findClass(GA + "$ScreenshotAction", cl);
+            items.add(XposedHelpers.newInstance(shotCls, ga));
+        } catch (Throwable t) {
+            XposedBridge.log(LOG + "screenshot action unavailable: " + t);
+        }
         overflow.clear();
     }
 
@@ -176,6 +186,40 @@ public class MainHook implements IXposedHookLoadPackage {
                 });
     }
 
+    /** Full-screen capture with the power menu still open (needs root grant for System UI). */
+    private static void captureScreen(final Context ctx) {
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                String dir = "/sdcard/Pictures/Screenshots";
+                String path = dir + "/PowerMenu_"
+                        + new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new Date()) + ".png";
+                boolean ok = false;
+                try {
+                    Process p = new ProcessBuilder("su", "-c", "mkdir -p " + dir + " && screencap -p " + path)
+                            .redirectErrorStream(true).start();
+                    ok = p.waitFor() == 0;
+                } catch (Throwable t) {
+                    XposedBridge.log(LOG + "screencap failed: " + t);
+                }
+                if (ok) {
+                    MediaScannerConnection.scanFile(ctx, new String[]{path}, new String[]{"image/png"}, null);
+                }
+                final boolean saved = ok;
+                new Handler(Looper.getMainLooper()).post(new Runnable() {
+                    @Override
+                    public void run() {
+                        try {
+                            Resources r = modRes(ctx);
+                            Toast.makeText(ctx, r.getString(saved ? R.string.screenshot_saved
+                                    : R.string.screenshot_failed), Toast.LENGTH_SHORT).show();
+                        } catch (Throwable ignored) { }
+                    }
+                });
+            }
+        }, "custom-power-menu-screenshot").start();
+    }
+
     private static void rebootToRecovery(final Context ctx) {
         new Thread(new Runnable() {
             @Override
@@ -222,6 +266,7 @@ public class MainHook implements IXposedHookLoadPackage {
         Object adapter = XposedHelpers.getObjectField(dialog, "mAdapter");
         Class<?> shutCls = XposedHelpers.findClass(GA + "$ShutDownAction", cl);
         Class<?> restartCls = XposedHelpers.findClass(GA + "$RestartAction", cl);
+        Class<?> shotCls = XposedHelpers.findClass(GA + "$ScreenshotAction", cl);
         int count = (Integer) XposedHelpers.callMethod(adapter, "getCount");
 
         LinearLayout col = new LinearLayout(ctx);
@@ -241,6 +286,9 @@ public class MainHook implements IXposedHookLoadPackage {
             } else if (restartCls.isInstance(action)) {
                 icon = mr.getDrawable(R.drawable.ic_restart, null);
                 label = stockLabel(ctx, action);
+            } else if (shotCls.isInstance(action)) {
+                icon = mr.getDrawable(R.drawable.ic_screenshot, null);
+                label = stockLabel(ctx, action);
             } else if (Proxy.isProxyClass(action.getClass())) {
                 icon = recoveryIcon(ctx);
                 label = recoveryLabel(ctx);
@@ -249,12 +297,18 @@ public class MainHook implements IXposedHookLoadPackage {
             }
             final int idx = col.getChildCount();
             final Object ad = adapter;
+            final boolean isShot = shotCls.isInstance(action);
             // index into the adapter == position among the items we iterate
             final int adapterIndex = i;
             View item = makeItem(ctx, icon, label,
                     new View.OnClickListener() {
                         @Override
                         public void onClick(View v) {
+                            if (isShot) {
+                                // Not via the adapter: it would dismiss the menu before capturing.
+                                captureScreen(v.getContext());
+                                return;
+                            }
                             try {
                                 XposedHelpers.callMethod(ad, "onClickItem", adapterIndex);
                             } catch (Throwable t) {
